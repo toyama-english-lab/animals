@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zoo Animal Voice Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background-color: #f0f0f0;
+      margin: 0;
+      padding: 50px;
+    }
+    #animal-card {
+      width: 300px;
+      height: 300px;
+      margin: 20px auto;
+      border-radius: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      object-fit: cover;
+    }
+    #status {
+      margin-top: 20px;
+      font-size: 1.2rem;
+      color: #333;
+    }
+    button {
+      margin: 10px 5px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      background-color: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    #progress-container {
+      width: 80%;
+      background-color: #ddd;
+      margin: 20px auto;
+      border-radius: 10px;
+      height: 20px;
+    }
+    #progress-bar {
+      width: 0%;
+      height: 100%;
+      background-color: #4caf50;
+      border-radius: 10px;
+      transition: width 0.3s;
+    }
+    #smiley {
+      font-size: 4rem;
+      display: none;
+      margin-top: 30px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Zoo Animal Voice Game</h1>
+  <div>
+    <button onclick="setMode(true)">Strict Mode</button>
+    <button onclick="setMode(false)">Not So Strict Mode</button>
+  </div>
+  <img id="animal-card" src="lion.jpg" alt="Animal">
+  <div id="status">Choose a mode to start</div>
+  <div id="progress-container">
+    <div id="progress-bar"></div>
+  </div>
+  <div id="smiley">😊</div>
+
+  <script>
+    const animals = [
+      { name: "Lion", img: "lion.jpg" },
+      { name: "Elephant", img: "elephant.jpg" },
+      { name: "Giraffe", img: "giraffe.jpg" },
+      { name: "Zebra", img: "zebra.jpg" },
+      { name: "Monkey", img: "monkey.jpg" },
+      { name: "Penguin", img: "penguin.jpg" },
+      { name: "Tiger", img: "tiger.jpg" },
+      { name: "Bear", img: "bear.jpg" },
+      { name: "Kangaroo", img: "kangaroo.jpg" },
+      { name: "Hippo", img: "hippo.jpg" }
+    ];
+
+    let currentIndex = 0;
+    const card = document.getElementById("animal-card");
+    const status = document.getElementById("status");
+    const progressBar = document.getElementById("progress-bar");
+    const smiley = document.getElementById("smiley");
+    let strictMode = true;
+    let recognition;
+
+    function setMode(strict) {
+      strictMode = strict;
+      status.textContent = `Mode set to ${strict ? 'Strict' : 'Not So Strict'}! Speak the animal's name...`;
+      updateCard();
+      startRecognition();
+    }
+
+    function updateCard() {
+      if(currentIndex >= animals.length){
+        card.style.display = 'none';
+        status.textContent = 'Round finished!';
+        progressBar.style.width = '100%';
+        smiley.style.display = 'block';
+        return;
+      }
+      const animal = animals[currentIndex];
+      card.src = animal.img;
+      card.alt = animal.name;
+      progressBar.style.width = `${(currentIndex/animals.length)*100}%`;
+    }
+
+    function startRecognition() {
+      if (!('webkitSpeechRecognition' in window)) {
+        alert("Sorry, your browser doesn't support speech recognition.");
+        return;
+      }
+      recognition = new webkitSpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.start();
+      status.textContent = "Listening...";
+
+      recognition.onresult = (event) => {
+        let spoken = event.results[0][0].transcript.trim().toLowerCase();
+        const expected = animals[currentIndex].name.toLowerCase();
+        let correct = false;
+
+        if(strictMode) {
+          correct = spoken === expected;
+        } else {
+          correct = spoken.includes(expected);
+        }
+
+        if (correct) {
+          status.textContent = `✅ Correct! You said '${spoken}'`;
+          currentIndex++;
+          updateCard();
+          if(currentIndex < animals.length) startRecognition();
+        } else {
+          status.textContent = `❌ You said '${spoken}'. Try again.`;
+          startRecognition();
+        }
+      };
+
+      recognition.onerror = (event) => {
+        status.textContent = "Error: " + event.error;
+      };
+
+      recognition.onend = () => {
+        if(currentIndex < animals.length) recognition.start();
+      };
+    }
+
+    updateCard();
+  </script>
+</body>
+</html>
